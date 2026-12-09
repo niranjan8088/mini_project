@@ -19,11 +19,14 @@ import ResearchLabPage from './pages/ResearchLabPage';
 
 import CommandPalette from './components/nexus/CommandPalette';
 import GlobalSearch from './components/nexus/GlobalSearch';
+import GlobalAiAssistant from './components/nexus/GlobalAiAssistant';
+import PhishGuardIntro from './components/intro/PhishGuardIntro';
 
 function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [replayIntroCount, setReplayIntroCount] = useState(0);
 
   const { prefs } = usePreferences();
   const collapsed = !!prefs.sidebarCollapsed;
@@ -38,14 +41,38 @@ function MainLayout() {
 
   useEffect(() => {
     const handleOpenCmd = () => setCmdPaletteOpen(true);
+    const handleReplayIntro = () => setReplayIntroCount((c) => c + 1);
     window.addEventListener('open-command-palette', handleOpenCmd);
-    return () => window.removeEventListener('open-command-palette', handleOpenCmd);
+    window.addEventListener('replay-phishguard-intro', handleReplayIntro);
+    return () => {
+      window.removeEventListener('open-command-palette', handleOpenCmd);
+      window.removeEventListener('replay-phishguard-intro', handleReplayIntro);
+    };
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
+
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
       {/* Sidebar Navigation */}
       <Sidebar isOpen={sidebarOpen} onCloseMobile={closeSidebarMobile} />
+
+      {/* Mobile Drawer Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={closeSidebarMobile}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Main Content Area with Header Shell */}
       <div className="main-wrapper">
@@ -56,7 +83,7 @@ function MainLayout() {
           onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
         />
 
-        <main className={`main-content ${collapsed ? 'sidebar-collapsed' : ''}`}>
+        <main className="main-content">
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/scan" element={<ScannerPage />} />
@@ -75,9 +102,11 @@ function MainLayout() {
         </main>
       </div>
 
-      {/* Global Command Palette & Global Search Modals */}
+      {/* Global Command Palette, Search, AI Q&A & Boot Sequence */}
       <CommandPalette isOpen={cmdPaletteOpen} onClose={() => setCmdPaletteOpen(false)} />
       <GlobalSearch isOpen={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
+      <GlobalAiAssistant />
+      <PhishGuardIntro key={replayIntroCount} forceShow={replayIntroCount > 0} />
     </div>
   );
 }

@@ -1,28 +1,70 @@
-# Python / Bytecode
+# ==============================================================================
+# PhishGuard Nexus — Git Ignore Rules
+# ==============================================================================
+
+# Python Bytecode & Runtime Caches
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
+*.egg-info/
+.eggs/
+
+# Virtual Environments
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+.venv/
 
-# Node / Dependencies
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Node Dependencies & Frontend Builds
 node_modules/
 frontend/node_modules/
 dist/
 frontend/dist/
+.vite/
+*.tsbuildinfo
 
-# SQLite Database
+# SQLite Database & Storage
 *.db
+*.sqlite
 *.sqlite3
 database/*.db
+database/*.sqlite3
 
-# IDEs & System
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Compressed Archives & Data Dumps
+*.zip
+*.tar.gz
+*.rar
+*.7z
+.user_uploaded/
+
+# Logs & Temporary Files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & Operating System
 .vscode/
 .idea/
+*.swp
+*.swo
 .DS_Store
-*.log
+Thumbs.db

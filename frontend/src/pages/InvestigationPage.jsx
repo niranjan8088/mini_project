@@ -202,7 +202,7 @@ export default function InvestigationPage() {
   const isResolvedOrClosed = ['RESOLVED', 'CONFIRMED THREAT', 'FALSE POSITIVE'].includes(caseData.status);
 
   return (
-    <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
+    <div style={{ width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
       {/* Navigation & Action Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
         <button className="btn btn-outline" style={{ fontSize: '13px' }} onClick={() => navigate('/cases')}>

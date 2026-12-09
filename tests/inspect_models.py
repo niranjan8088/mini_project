@@ -1,8 +1,9 @@
 import joblib
 import os
 
-models_dir = r"d:\mini project 5th sem\phishguard\models"
-names = ['random_forest', 'xgboost', 'logistic_regression', 'decision_tree', 'gradient_boosting', 'best_model']
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+models_dir = os.path.join(PROJECT_ROOT, "models")
+names = ['random_forest', 'logistic_regression', 'decision_tree', 'gradient_boosting', 'best_model']
 
 for name in names:
     path = os.path.join(models_dir, f"{name}.joblib")

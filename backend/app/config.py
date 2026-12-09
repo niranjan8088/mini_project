@@ -8,18 +8,56 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_DIR = os.path.dirname(BASE_DIR)
 
-# Database
+
+def _load_env_file(env_path: str) -> None:
+    """Load key=value pairs from a .env file into os.environ without external deps."""
+    if not os.path.isfile(env_path):
+        return
+    try:
+        with open(env_path, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = val
+    except Exception:
+        pass
+
+
+# Load .env from project root (phishguard/.env) or backend/.env
+_load_env_file(os.path.join(PROJECT_DIR, ".env"))
+_load_env_file(os.path.join(BASE_DIR, ".env"))
+
+# Environment mode
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+
+# Database configuration
 DATABASE_DIR = os.path.join(PROJECT_DIR, 'database')
 os.makedirs(DATABASE_DIR, exist_ok=True)
-DATABASE_URL = f"sqlite:///{os.path.join(DATABASE_DIR, 'phishguard.db')}"
+DEFAULT_DB_PATH = os.path.join(DATABASE_DIR, 'phishguard.db')
+_raw_db_url = os.getenv("DATABASE_URL", "").strip()
+if _raw_db_url.startswith("sqlite:///./"):
+    _rel_db = _raw_db_url[len("sqlite:///./"):]
+    DATABASE_URL = f"sqlite:///{os.path.join(PROJECT_DIR, _rel_db)}"
+else:
+    DATABASE_URL = _raw_db_url or f"sqlite:///{DEFAULT_DB_PATH}"
 
 # ML Models directory (check root models/ first, then ml/models/)
-ML_MODELS_DIR = os.path.join(PROJECT_DIR, 'models')
-if not os.path.exists(ML_MODELS_DIR):
-    ML_MODELS_DIR = os.path.join(PROJECT_DIR, 'ml', 'models')
+DEFAULT_MODELS_DIR = os.path.join(PROJECT_DIR, 'models')
+if not os.path.exists(DEFAULT_MODELS_DIR):
+    DEFAULT_MODELS_DIR = os.path.join(PROJECT_DIR, 'ml', 'models')
+_raw_models_dir = os.getenv("ML_MODELS_DIR", "").strip()
+if _raw_models_dir and not os.path.isabs(_raw_models_dir):
+    ML_MODELS_DIR = os.path.normpath(os.path.join(PROJECT_DIR, _raw_models_dir))
+else:
+    ML_MODELS_DIR = _raw_models_dir or DEFAULT_MODELS_DIR
 
 # CORS Origins (React dev server)
-CORS_ORIGINS = [
+DEFAULT_CORS = [
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:3000",
@@ -28,6 +66,8 @@ CORS_ORIGINS = [
     "http://127.0.0.1:3000",
     "*",
 ]
+env_cors = os.getenv("CORS_ORIGINS")
+CORS_ORIGINS = [origin.strip() for origin in env_cors.split(",")] if env_cors else DEFAULT_CORS
 
 # ─── Phase 2 Verified Models ─────────────────────────────────────────────
 # Only the four models that passed Phase 2 verification.

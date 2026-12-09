@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import CORS_ORIGINS
 from .database import init_db
 from .services.ml_predictor import predictor
-from .routers import scanner, history, models, cases, audit_logs, research
+from .routers import scanner, history, models, cases, audit_logs, research, explainer
 
 
 # ─── Create App ──────────────────────────────────────────────────
@@ -37,6 +37,7 @@ app.include_router(models.router)
 app.include_router(cases.router)
 app.include_router(audit_logs.router)
 app.include_router(research.router)
+app.include_router(explainer.router)
 
 
 # ─── Startup Event ───────────────────────────────────────────────
@@ -82,6 +83,7 @@ def root():
 
 
 @app.get("/health")
+@app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",

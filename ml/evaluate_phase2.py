@@ -35,19 +35,27 @@ from ml.config import DATASET_PATH, ACTIVE_DATASET_MODE, RANDOM_SEED, MODELS_DIR
 from app.services.feature_extractor import FEATURE_NAMES
 
 # ── Load active dataset ──────────────────────────────────────────────────
-if not os.path.exists(DATASET_PATH):
-    raise FileNotFoundError(f"Dataset path not found: {DATASET_PATH}")
+train_csv = os.path.join(PROJECT_ROOT, "data", "processed", "train.csv")
+test_csv = os.path.join(PROJECT_ROOT, "data", "processed", "test.csv")
 
-df = pd.read_csv(DATASET_PATH)
-print(f"Loaded dataset ({ACTIVE_DATASET_MODE} mode): {len(df)} rows")
-
-X = df[FEATURE_NAMES].values
-y = df["label"].values
-
-# 80/20 Stratified Split to prevent data leakage
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=RANDOM_SEED, stratify=y
-)
+if os.path.exists(train_csv) and os.path.exists(test_csv):
+    train_df = pd.read_csv(train_csv)
+    test_df = pd.read_csv(test_csv)
+    X_train = train_df[FEATURE_NAMES].values
+    y_train = train_df["label"].values
+    X_test = test_df[FEATURE_NAMES].values
+    y_test = test_df["label"].values
+    print(f"Loaded processed splits ({ACTIVE_DATASET_MODE} mode): Train={len(X_train)}, Test={len(X_test)}")
+else:
+    if not os.path.exists(DATASET_PATH):
+        raise FileNotFoundError(f"Dataset path not found: {DATASET_PATH}")
+    df = pd.read_csv(DATASET_PATH)
+    print(f"Loaded dataset ({ACTIVE_DATASET_MODE} mode): {len(df)} rows")
+    X = df[FEATURE_NAMES].values
+    y = df["label"].values
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=RANDOM_SEED, stratify=y
+    )
 
 # Load scaler
 scaler_path = os.path.join(MODELS_DIR, "scaler.joblib")
@@ -145,17 +153,18 @@ with open(imp_path, "w") as f:
     json.dump(importances, f, indent=2)
 
 # ── Save Model Metadata & Versioning ──────────────────────────────────
+best_name = max(results, key=lambda k: results[k]["f1_score"]) if results else "random_forest"
 metadata = {
-    "version": "1.0.0-phase5",
+    "version": "2.0.0-real-world" if ACTIVE_DATASET_MODE == "real_world" else "1.0.0-phase5",
     "dataset_mode": ACTIVE_DATASET_MODE,
     "dataset_path": DATASET_PATH,
-    "total_samples": len(df),
+    "total_samples": len(X_train) + len(X_test),
     "feature_count": len(FEATURE_NAMES),
     "feature_version": "22_canonical_url_features",
     "random_seed": RANDOM_SEED,
     "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "verified_models": list(results.keys()),
-    "best_model_name": "logistic_regression",
+    "best_model_name": best_name,
     "evaluation_summary": results,
 }
 

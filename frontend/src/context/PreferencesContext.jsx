@@ -1,8 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
+export const THEMES_LIST = [
+  { id: 'dark-soc', name: 'Dark SOC', color: '#6366F1', secondary: '#06B6D4', icon: '🛡️', bg: '#0B1020' },
+  { id: 'light-pro', name: 'Light Professional', color: '#4F46E5', secondary: '#0891B2', icon: '☀️', bg: '#F5F7FB' },
+  { id: 'midnight', name: 'Midnight Blue', color: '#38BDF8', secondary: '#6366F1', icon: '🌌', bg: '#070B19' },
+  { id: 'aurora', name: 'Aurora Cyber', color: '#00F5D4', secondary: '#F72585', icon: '⚡', bg: '#090D1A' },
+  { id: 'matrix-emerald', name: 'Matrix Emerald', color: '#00FF66', secondary: '#10B981', icon: '💻', bg: '#04120E' },
+];
+
 const DEFAULT_PREFERENCES = {
-  theme: 'nexus-dark', // nexus-dark, midnight, carbon, high-contrast
-  accent: 'cyan', // cyan, blue, purple, green, amber
+  theme: 'dark-soc', // dark-soc (default), light-pro, midnight, aurora, matrix-emerald
+  accent: 'indigo', // indigo, cyan, emerald, rose, amber, blue
   animations: true,
   gridBg: true,
   scanAnimations: true,
@@ -64,11 +72,12 @@ const DEFAULT_PREFERENCES = {
 const PreferencesContext = createContext();
 
 const ACCENT_COLORS = {
-  cyan: { primary: '#06b6d4', secondary: '#38bdf8', glow: 'rgba(6, 182, 212, 0.35)' },
-  blue: { primary: '#3b82f6', secondary: '#60a5fa', glow: 'rgba(59, 130, 246, 0.35)' },
-  purple: { primary: '#8b5cf6', secondary: '#a78bfa', glow: 'rgba(139, 92, 246, 0.35)' },
-  green: { primary: '#10b981', secondary: '#34d399', glow: 'rgba(16, 185, 129, 0.35)' },
-  amber: { primary: '#f59e0b', secondary: '#fbbf24', glow: 'rgba(245, 158, 11, 0.35)' },
+  indigo: { name: 'SOC Indigo', primary: '#6366F1', secondary: '#818CF8', glow: 'rgba(99, 102, 241, 0.4)' },
+  cyan: { name: 'Cyber Cyan', primary: '#06B6D4', secondary: '#22D3EE', glow: 'rgba(6, 182, 212, 0.4)' },
+  emerald: { name: 'Defense Emerald', primary: '#22C55E', secondary: '#4ADE80', glow: 'rgba(34, 197, 94, 0.4)' },
+  rose: { name: 'Threat Rose', primary: '#F43F5E', secondary: '#FB7185', glow: 'rgba(244, 63, 94, 0.4)' },
+  amber: { name: 'Warning Amber', primary: '#F59E0B', secondary: '#FBBF24', glow: 'rgba(245, 158, 11, 0.4)' },
+  blue: { name: 'Signal Blue', primary: '#3B82F6', secondary: '#60A5FA', glow: 'rgba(59, 130, 246, 0.4)' },
 };
 
 export function PreferencesProvider({ children }) {
@@ -77,7 +86,9 @@ export function PreferencesProvider({ children }) {
       const saved = localStorage.getItem('phishguard_nexus_prefs');
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...DEFAULT_PREFERENCES, ...parsed };
+        const validThemes = THEMES_LIST.map((t) => t.id);
+        const activeTheme = validThemes.includes(parsed.theme) ? parsed.theme : 'dark-soc';
+        return { ...DEFAULT_PREFERENCES, ...parsed, theme: activeTheme };
       }
     } catch (e) {
       console.warn('Failed to load user preferences from localStorage:', e);

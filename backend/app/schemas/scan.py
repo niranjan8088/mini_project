@@ -51,6 +51,11 @@ class ScanResponse(BaseModel):
     shap_explanations: List[ShapExplanation]
     top_reasons: List[str]
     created_at: str
+    risk_level: Optional[str] = None
+    is_inconclusive: Optional[bool] = False
+    inconclusive_reason: Optional[str] = None
+    gemini_narrative: Optional[str] = None
+    best_model_name: Optional[str] = None
 
     class Config:
         from_attributes = True

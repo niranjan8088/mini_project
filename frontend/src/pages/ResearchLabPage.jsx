@@ -237,31 +237,31 @@ export default function ResearchLabPage() {
       </div>
 
       {/* KPI Row */}
-      <div className="kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '30px' }}>
-        <div className="card stat-card" style={{ padding: '20px' }}>
+      <div className="stats-grid">
+        <div className="stat-card cyan">
           <div className="stat-label">Dataset Health</div>
           <div className="stat-value" style={{ color: leakageCheck?.leakage_risk === 'LOW' ? 'var(--accent-green)' : 'var(--accent-yellow)' }}>
             {leakageCheck?.leakage_risk === 'LOW' ? '98%' : 'WARN'}
           </div>
         </div>
-        <div className="card stat-card" style={{ padding: '20px' }}>
+        <div className="stat-card green">
           <div className="stat-label">Verified Models</div>
           <div className="stat-value">4</div>
         </div>
-        <div className="card stat-card" style={{ padding: '20px' }}>
+        <div className="stat-card purple">
           <div className="stat-label">Validation Status</div>
-          <div className="stat-value">5-FOLD CV</div>
+          <div className="stat-value" style={{ fontSize: '20px' }}>5-FOLD CV</div>
         </div>
-        <div className="card stat-card" style={{ padding: '20px' }}>
+        <div className="stat-card yellow">
           <div className="stat-label">Real-World Eval</div>
-          <div className="stat-value" style={{ fontSize: '1.2rem', marginTop: '10px' }}>
-            {datasetInfo?.real_world?.evaluation_status === 'EVALUATED' ? 'PERFORMED' : 'NOT YET PERFORMED'}
+          <div className="stat-value" style={{ fontSize: '18px' }}>
+            {datasetInfo?.real_world?.evaluation_status === 'EVALUATED' ? 'PERFORMED' : 'PENDING'}
           </div>
         </div>
       </div>
 
       {/* Dataset & Leakage Panel */}
-      <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '30px' }}>
+      <div className="grid-2-col">
         <div className="card" style={{ padding: '24px' }}>
           <h3 style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <HiDatabase className="icon-primary" /> Dataset Evaluation Center
@@ -334,7 +334,7 @@ export default function ResearchLabPage() {
       </div>
 
       {/* Charts Row */}
-      <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '30px' }}>
+      <div className="grid-2-col">
         <div className="card" style={{ padding: '24px' }}>
           <h3 style={{ marginBottom: '20px' }}>ROC Curve</h3>
           <ResponsiveContainer width="100%" height={300}>
@@ -372,7 +372,7 @@ export default function ResearchLabPage() {
       </div>
 
       {/* CV & Threshold Row */}
-      <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '30px' }}>
+      <div className="grid-2-col">
         
         {/* Cross Validation */}
         <div className="card" style={{ padding: '24px' }}>
@@ -448,7 +448,7 @@ export default function ResearchLabPage() {
           {threshResults?.points && (() => {
             const pt = threshResults.points.find(p => Math.abs(p.threshold - activeThreshold) < 0.01) || threshResults.points[9];
             return (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '16px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <div className="metric-row"><span>Precision</span> <span style={{ color: 'var(--accent-cyan)' }}>{pt.precision.toFixed(4)}</span></div>
                   <div className="metric-row"><span>Recall</span> <span style={{ color: 'var(--accent-cyan)' }}>{pt.recall.toFixed(4)}</span></div>
@@ -465,7 +465,7 @@ export default function ResearchLabPage() {
       </div>
 
       {/* Feature Importance & Robustness Row */}
-      <div className="grid-2-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '30px' }}>
+      <div className="grid-2-col">
         
         {/* Feature Importance */}
         <div className="card" style={{ padding: '24px' }}>
@@ -499,7 +499,7 @@ export default function ResearchLabPage() {
             value={robustUrl} onChange={e => setRobustUrl(e.target.value)}
             style={{ width: '100%', marginBottom: '16px' }}
           />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '20px' }}>
             {['add_subdomain', 'add_keyword', 'use_http', 'add_shortener', 'increase_length', 'suspicious_tld'].map(mod => (
               <label key={mod} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
                 <input 
@@ -578,7 +578,7 @@ export default function ResearchLabPage() {
       {/* Research Conclusions */}
       <div className="card" style={{ padding: '24px', background: 'var(--bg-secondary)' }}>
         <h3 style={{ marginBottom: '20px' }}>EXPERIMENT SUMMARY & CONCLUSIONS</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '30px' }}>
           <div>
             <div className="metric-row"><span className="text-muted">Dataset Analyzed</span> <span>{summary?.dataset} ({summary?.total_samples} samples)</span></div>
             <div className="metric-row"><span className="text-muted">Best F1 Score Model</span> <span style={{ color: 'var(--accent-cyan)' }}>{MODEL_LABELS[summary?.best_f1_model?.name]} ({summary?.best_f1_model?.score})</span></div>

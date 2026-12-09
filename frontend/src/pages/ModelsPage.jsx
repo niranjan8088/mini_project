@@ -98,13 +98,19 @@ export default function ModelsPage() {
         </button>
       </div>
 
-      {/* Mandatory Section 16 Disclaimer Banner */}
-      <div className="disclaimer-banner info-banner" style={{ marginBottom: '32px' }}>
-        <HiInformationCircle className="disclaimer-icon" />
+      {/* Dataset Benchmark Status Banner */}
+      <div className={`disclaimer-banner ${data?.dataset_mode === 'real_world' ? 'success-banner' : 'info-banner'}`} style={{ marginBottom: '32px' }}>
+        <HiInformationCircle className="disclaimer-icon" style={{ color: data?.dataset_mode === 'real_world' ? 'var(--accent-green)' : 'inherit' }} />
         <div>
-          <strong className="disclaimer-title">Synthetic Dataset Evaluation Notice</strong>
+          <strong className="disclaimer-title">
+            {data?.dataset_mode === 'real_world'
+              ? 'Validated Real-World Benchmark (25,000 URLs)'
+              : 'Synthetic Dataset Evaluation Notice'}
+          </strong>
           <p className="disclaimer-text">
-            These metrics reflect performance on the current synthetic dataset and should not be interpreted as real-world detection accuracy.
+            {data?.dataset_mode === 'real_world'
+              ? 'Models trained and evaluated on 25,000 verified URL records with group-aware registrable domain partitioning (zero domain leakage between training and held-out test splits).'
+              : 'These metrics reflect performance on the current synthetic dataset and should not be interpreted as real-world detection accuracy.'}
           </p>
         </div>
       </div>

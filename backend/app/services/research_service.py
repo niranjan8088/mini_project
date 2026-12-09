@@ -24,6 +24,9 @@ from .feature_extractor import FEATURE_NAMES, extract_features
 # ─── Paths ────────────────────────────────────────────────────────────────────
 SYNTHETIC_DATASET_PATH = os.path.join(PROJECT_ROOT, "data", "raw", "synthetic", "phishing_dataset.csv")
 REAL_WORLD_DATASET_PATH = os.path.join(PROJECT_ROOT, "data", "raw", "real_world", "phishing_dataset.csv")
+PROCESSED_DATA_DIR = os.path.join(PROJECT_ROOT, "data", "processed")
+PROCESSED_TEST_PATH = os.path.join(PROCESSED_DATA_DIR, "test.csv")
+PROCESSED_TRAIN_PATH = os.path.join(PROCESSED_DATA_DIR, "train.csv")
 EVAL_RESULTS_PATH = os.path.join(ML_MODELS_DIR, "evaluation_results.json")
 FEATURE_IMP_PATH  = os.path.join(ML_MODELS_DIR, "feature_importances.json")
 METADATA_PATH     = os.path.join(ML_MODELS_DIR, "metadata.json")
@@ -58,8 +61,18 @@ def _load_dataset(path: str) -> Optional[pd.DataFrame]:
     return pd.read_csv(path)
 
 
+def _get_active_dataset_df() -> Optional[pd.DataFrame]:
+    """Return active dataset, prioritizing real-world dataset when available."""
+    if os.path.exists(REAL_WORLD_DATASET_PATH):
+        return _load_dataset(REAL_WORLD_DATASET_PATH)
+    return _load_dataset(SYNTHETIC_DATASET_PATH)
+
+
 def _prepare_test_split(df: pd.DataFrame, random_seed: int = 42):
-    """Re-create the same 80/20 stratified split used during training."""
+    """Re-create test split, prioritizing verified held-out test.csv partition."""
+    if os.path.exists(PROCESSED_TEST_PATH):
+        df_test = pd.read_csv(PROCESSED_TEST_PATH)
+        return df_test[FEATURE_NAMES].values, df_test["label"].values
     from sklearn.model_selection import train_test_split
     X = df[FEATURE_NAMES].values
     y = df["label"].values
@@ -149,7 +162,7 @@ def compute_threshold_analysis(model_key: str = "random_forest") -> Dict[str, An
     """
     from sklearn.metrics import precision_score, recall_score, f1_score, confusion_matrix
 
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available"}
 
@@ -200,7 +213,7 @@ def compute_roc_curve_data() -> Dict[str, Any]:
     """Compute ROC curve points for all 4 models from actual test-set predictions."""
     from sklearn.metrics import roc_curve, auc
 
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available"}
 
@@ -233,7 +246,7 @@ def compute_pr_curve_data() -> Dict[str, Any]:
     """Compute Precision-Recall curve for all 4 models from actual test predictions."""
     from sklearn.metrics import precision_recall_curve, average_precision_score
 
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available"}
 
@@ -351,7 +364,7 @@ def run_stability_test(model_key: str = "random_forest", n_runs: int = 5) -> Dic
     from sklearn.model_selection import train_test_split
     from sklearn.metrics import f1_score, accuracy_score
 
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available"}
 
@@ -397,7 +410,7 @@ def run_cross_validation(model_key: str = "random_forest", metric: str = "f1",
     """
     from sklearn.model_selection import StratifiedKFold, cross_validate
 
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available"}
 
@@ -445,7 +458,7 @@ def detect_data_leakage() -> Dict[str, Any]:
     Dataset integrity + leakage audit.
     Checks: duplicate URLs, duplicate feature vectors, label issues, missing values.
     """
-    df = _load_dataset(SYNTHETIC_DATASET_PATH)
+    df = _get_active_dataset_df()
     if df is None:
         return {"error": "Dataset not available", "leakage_risk": "UNKNOWN"}
 
@@ -506,7 +519,7 @@ def detect_data_leakage() -> Dict[str, Any]:
         "leakage_risk": leakage_risk,
         "checks": checks,
         "warnings": warnings,
-        "dataset_path": SYNTHETIC_DATASET_PATH,
+        "dataset_path": REAL_WORLD_DATASET_PATH if os.path.exists(REAL_WORLD_DATASET_PATH) else SYNTHETIC_DATASET_PATH,
         "total_samples": len(df),
     }
 

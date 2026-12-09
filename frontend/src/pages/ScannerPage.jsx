@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiSearch, HiShieldCheck, HiShieldExclamation, HiExclamation,
   HiDownload, HiRefresh, HiClock, HiChevronDown, HiChevronUp,
-  HiScale, HiInformationCircle, HiBriefcase
+  HiScale, HiInformationCircle, HiBriefcase, HiSparkles, HiLightningBolt
 } from 'react-icons/hi';
 import { scanURL, createCase } from '../services/api';
 import { generateDynamicRecommendations } from '../services/threatIntelligence';
@@ -22,6 +22,26 @@ import AttackIndicators from '../components/fusion/AttackIndicators';
 import ModelEvidencePanel from '../components/fusion/ModelEvidencePanel';
 import AnalystDecisionAssistant from '../components/fusion/AnalystDecisionAssistant';
 import MissingEvidencePanel from '../components/fusion/MissingEvidencePanel';
+
+// Advanced Explainable AI (XAI) Suite
+import {
+  XaiWaterfallExplainer,
+  XaiExecutiveBriefing,
+  XaiTyposquatDetector,
+  XaiCopilotModal,
+  ModelConsensusMatrix,
+  XaiUrlPlayground
+} from '../components/xai';
+
+// Advanced AI Website Explainer & Human-Friendly XAI Suite
+import AiWebsiteExplainer from '../components/explainer/AiWebsiteExplainer';
+
+const PRESET_QUICK_URLS = [
+  { label: 'Google (Clean)', url: 'https://google.com', type: 'safe' },
+  { label: 'PayPal Spoof (Typosquat)', url: 'http://paypa1-secure-login.tk/verification', type: 'phishing' },
+  { label: 'IP Host Evasion', url: 'http://192.168.1.100/login/verify.html', type: 'phishing' },
+  { label: 'Amazon Subdomain Abuse', url: 'http://login.amazon.security-update.xyz/signin', type: 'phishing' },
+];
 
 const SCAN_SEQUENCE = [
   { label: 'URL RECEIVED', icon: '📥' },
@@ -41,6 +61,7 @@ export default function ScannerPage() {
   const [report, setReport] = useState(location.state?.report || null);
   const [error, setError] = useState(null);
   const [showTechnicalFeatures, setShowTechnicalFeatures] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   useEffect(() => {
     if (location.state?.autoScanUrl) {
@@ -137,9 +158,9 @@ export default function ScannerPage() {
   const dynamicRecommendations = report ? generateDynamicRecommendations(report.features, report.verdict, report.risk_score) : [];
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto' }}>
+    <div style={{ width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
       <div className="scanner-hero">
-        <h1 className="page-title" style={{ fontSize: '36px', marginBottom: '8px' }}>
+        <h1 className="page-title" style={{ fontSize: '30px', marginBottom: '8px' }}>
           Analyze a Website
         </h1>
         <p className="page-subtitle">
@@ -155,7 +176,7 @@ export default function ScannerPage() {
               type="text"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com"
+              placeholder="Enter URL to analyze (e.g. https://example.com)..."
               onKeyDown={(e) => e.key === 'Enter' && executeScan()}
               disabled={scanning}
             />
@@ -176,6 +197,37 @@ export default function ScannerPage() {
                 </>
               )}
             </button>
+          </div>
+
+          {/* Quick Preset Test Targets (Populates input only, no auto-scan!) */}
+          <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+              <HiLightningBolt style={{ color: 'var(--accent-yellow)' }} /> Example targets (click to fill):
+            </span>
+            {PRESET_QUICK_URLS.map((preset, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setUrl(preset.url)}
+                disabled={scanning}
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-color)',
+                  color: preset.type === 'safe' ? 'var(--accent-green)' : 'var(--accent-red)',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '11px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <span>{preset.type === 'safe' ? '✓' : '⚠️'}</span>
+                <span>{preset.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
@@ -279,7 +331,7 @@ export default function ScannerPage() {
                     <path
                       d="M 10 60 A 50 50 0 0 1 110 60"
                       fill="none"
-                      stroke={report.risk_score <= 30 ? 'var(--accent-green)' : report.risk_score <= 70 ? 'var(--accent-yellow)' : 'var(--accent-red)'}
+                      stroke={report.risk_score <= 20 ? 'var(--accent-green)' : report.risk_score <= 40 ? 'var(--accent-blue)' : report.risk_score <= 60 ? 'var(--accent-yellow)' : 'var(--accent-red)'}
                       strokeWidth="10"
                       strokeLinecap="round"
                       strokeDasharray={`${(report.risk_score / 100) * 157} 157`}
@@ -288,7 +340,7 @@ export default function ScannerPage() {
                   </svg>
                   <div style={{ position: 'absolute', bottom: '0', left: '50%', transform: 'translateX(-50%)', textAlign: 'center' }}>
                     <span className="gauge-score" style={{
-                      color: report.risk_score <= 30 ? 'var(--accent-green)' : report.risk_score <= 70 ? 'var(--accent-yellow)' : 'var(--accent-red)'
+                      color: report.risk_score <= 20 ? 'var(--accent-green)' : report.risk_score <= 40 ? 'var(--accent-blue)' : report.risk_score <= 60 ? 'var(--accent-yellow)' : 'var(--accent-red)'
                     }}>
                       {report.risk_score}
                     </span>
@@ -298,116 +350,141 @@ export default function ScannerPage() {
               </div>
             </div>
 
-            {/* 8. Security Timeline */}
+            {/* Inconclusive / High-Uncertainty Advisory Banner */}
+            {report.is_inconclusive && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                style={{
+                  margin: '16px 0 8px 0',
+                  padding: '14px 18px',
+                  background: 'rgba(234, 179, 8, 0.1)',
+                  border: '1px solid var(--accent-yellow)',
+                  borderRadius: 'var(--radius-md)',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '12px',
+                }}
+              >
+                <HiInformationCircle style={{ color: 'var(--accent-yellow)', fontSize: '22px', flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <strong style={{ color: 'var(--accent-yellow)', fontSize: '13px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                    ⚠️ INCONCLUSIVE SCAN RESULT — ELEVATED MODEL UNCERTAINTY
+                  </strong>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                    {report.inconclusive_reason || 'The ensemble models exhibited elevated variance on this URL structure. While no critical exploit indicators were confirmed, manual verification or sandboxed evaluation is recommended.'}
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Gemini AI Natural-Language Security Briefing (when available) */}
+            {report.gemini_narrative && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                style={{
+                  margin: '16px 0 8px 0',
+                  padding: '16px 20px',
+                  background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(99, 102, 241, 0.08))',
+                  border: '1px solid rgba(6, 182, 212, 0.3)',
+                  borderRadius: 'var(--radius-md)',
+                  boxShadow: '0 4px 20px rgba(6, 182, 212, 0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <HiSparkles style={{ color: 'var(--accent-cyan)', fontSize: '18px' }} />
+                  <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--accent-cyan)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                    PhishGuard AI Security Briefing
+                  </span>
+                  <span style={{ fontSize: '10px', background: 'rgba(6, 182, 212, 0.2)', color: 'var(--accent-cyan)', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>
+                    AI SYNTHESIZED
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.6', fontStyle: 'italic' }}>
+                  "{report.gemini_narrative}"
+                </p>
+              </motion.div>
+            )}
+
+            {/* Quick Action Ribbon with XAI Copilot trigger */}
+            <div style={{
+              display: 'flex',
+              gap: '10px',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              margin: '16px 0 24px 0',
+              padding: '12px 16px',
+              background: 'var(--bg-card)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-color)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="status-dot animate-pulse" />
+                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                  Analysis Complete: <strong style={{ color: 'var(--text-primary)' }}>{(report.confidence * 100).toFixed(1)}% Confidence</strong>
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  className="btn"
+                  onClick={() => setCopilotOpen(true)}
+                  style={{
+                    background: 'var(--gradient-primary)',
+                    color: '#000000',
+                    fontWeight: '800',
+                    fontSize: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    boxShadow: '0 0 16px var(--accent-cyan-glow)'
+                  }}
+                >
+                  <HiSparkles /> Ask PhishGuard AI Copilot
+                </button>
+
+                <button
+                  className="btn btn-outline"
+                  onClick={handleDownloadReport}
+                  style={{ fontSize: '12px', padding: '8px 14px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <HiDownload /> Export Dossier (JSON)
+                </button>
+              </div>
+            </div>
+
+            {/* 🌟 Advanced AI Website Explainer & Human-Friendly XAI Suite */}
+            <AiWebsiteExplainer scanReport={report} />
+
+            {/* 1. XAI Executive Narrative Reasoning */}
+            <XaiExecutiveBriefing scanReport={report} />
+
+            {/* 2. Interactive SHAP Waterfall Attribution */}
+            <XaiWaterfallExplainer scanReport={report} />
+
+            {/* 3. Brand Impersonation & Typosquatting Lens */}
+            <XaiTyposquatDetector url={report.url} />
+
+            {/* 4. Multi-Model Consensus & Accuracy Engine */}
+            <ModelConsensusMatrix scanReport={report} />
+
+            {/* 5. Interactive URL Mutation Playground */}
+            <XaiUrlPlayground initialUrl={report.url} onScanSimulated={(res) => setReport(res)} />
+
+            {/* 6. Security Timeline */}
             <ScanTimeline />
 
-            {/* 6. AI Assessment Panel */}
-            <div className="report-section" style={{ marginBottom: '24px' }}>
-              <h3>🤖 AI Model Assessment & Ensemble Probability</h3>
-              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-                The model's prediction is based on the URL features extracted during this scan. Predictions are probabilistic and should not be treated as a security guarantee.
-              </p>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
-                <div className="card-glass" style={{ padding: '16px' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Primary Verified Model</div>
-                  <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--accent-cyan)', marginTop: '4px' }}>
-                    {report.best_model_name ? report.best_model_name.replace(/_/g, ' ').toUpperCase() : 'ENSEMBLE PIPELINE'}
-                  </div>
-                </div>
-
-                <div className="card-glass" style={{ padding: '16px' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Model Confidence</div>
-                  <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-primary)', marginTop: '4px' }}>
-                    {(report.confidence * 100).toFixed(1)}%
-                  </div>
-                </div>
-
-                <div className="card-glass" style={{ padding: '16px' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Phishing Probability</div>
-                  <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--accent-red)', marginTop: '4px' }}>
-                    {( (report.phishing_probability !== undefined ? report.phishing_probability : (report.risk_score / 100)) * 100 ).toFixed(1)}%
-                  </div>
-                </div>
-
-                <div className="card-glass" style={{ padding: '16px' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Legitimate Probability</div>
-                  <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--accent-green)', marginTop: '4px' }}>
-                    {( (1 - (report.phishing_probability !== undefined ? report.phishing_probability : (report.risk_score / 100))) * 100 ).toFixed(1)}%
-                  </div>
-                </div>
-              </div>
-
-              {/* Model Predictions Progress Bars */}
-              {report.model_predictions && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {report.model_predictions.map((m, idx) => {
-                    const phishPct = (m.probability * 100).toFixed(1);
-                    const legitPct = ((1 - m.probability) * 100).toFixed(1);
-                    return (
-                      <div key={idx} style={{ padding: '12px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-sm)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '13px' }}>
-                          <span style={{ fontWeight: '700' }}>{m.model_name}</span>
-                          <span className={`badge ${m.prediction === 1 ? 'phishing' : 'safe'}`}>
-                            {m.prediction === 1 ? `Phishing (${phishPct}%)` : `Safe (${legitPct}%)`}
-                          </span>
-                        </div>
-                        <div style={{ height: '8px', background: 'var(--bg-primary)', borderRadius: '4px', overflow: 'hidden', display: 'flex' }}>
-                          <div style={{ width: `${phishPct}%`, background: 'var(--accent-red)' }} title={`Phishing: ${phishPct}%`} />
-                          <div style={{ width: `${legitPct}%`, background: 'var(--accent-green)' }} title={`Legitimate: ${legitPct}%`} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 1. Threat Profile & 3. Threat Radar */}
+            {/* 7. Threat Profile Radar */}
             <ThreatProfileRadar features={report.features} />
 
-            {/* 2. PhishGuard URL DNA Fingerprint */}
+            {/* 8. PhishGuard URL DNA Fingerprint */}
             <UrlDnaVisualizer features={report.features} />
 
-            {/* 4. Advanced Risk Factors (SHAP Feature Explanations) */}
-            <div className="report-section" style={{ marginBottom: '24px' }}>
-              <h3>🧠 Feature-Based Model Explanation (Risk Factors)</h3>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                Key observed features influencing this classification decision:
-              </p>
-
-              <div className="reasons-list">
-                {report.shap_explanations?.slice(0, 8).map((exp, idx) => {
-                  const isHighImpact = exp.impact === 'increases_risk' || exp.shap_value > 0.05;
-                  const observedVal = report.features ? report.features[exp.feature] : exp.value;
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`reason-item ${isHighImpact ? 'risk' : 'safe'}`}
-                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: '700', fontSize: '13px', color: 'var(--text-primary)' }}>
-                          {exp.feature.replace(/_/g, ' ').toUpperCase()}
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          Observed Value: <span className="font-mono" style={{ color: 'var(--accent-cyan)' }}>{String(observedVal)}</span>
-                        </div>
-                      </div>
-                      <span className="badge" style={{
-                        background: 'var(--bg-card)',
-                        color: isHighImpact ? 'var(--accent-red)' : 'var(--accent-green)'
-                      }}>
-                        {isHighImpact ? 'HIGH IMPACT (RISK)' : 'NEUTRAL / SAFE'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 5. Dynamic Recommendation Engine */}
+            {/* 9. Dynamic Recommendation Engine */}
             <div className="report-section" style={{ marginBottom: '24px' }}>
               <h3>🛡️ Dynamic Security Recommendations</h3>
               <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
@@ -514,6 +591,13 @@ export default function ScannerPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Interactive Explainable AI Copilot Modal */}
+      <XaiCopilotModal
+        isOpen={copilotOpen}
+        onClose={() => setCopilotOpen(false)}
+        scanReport={report}
+      />
     </div>
   );
 }

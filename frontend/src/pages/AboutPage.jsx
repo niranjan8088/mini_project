@@ -3,7 +3,7 @@ import { HiShieldCheck, HiChip, HiLightningBolt, HiCode, HiLockClosed, HiDatabas
 
 export default function AboutPage() {
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+    <div style={{ width: '100%', maxWidth: '1280px', margin: '0 auto' }}>
       <div className="page-header" style={{ textAlign: 'center', marginBottom: '40px' }}>
         <div style={{ fontSize: '56px', color: 'var(--accent-cyan)', marginBottom: '16px' }}>
           <HiShieldCheck style={{ filter: 'drop-shadow(0 0 20px rgba(6,182,212,0.4))' }} />

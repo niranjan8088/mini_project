@@ -89,7 +89,7 @@ export default function AnalyticsPage() {
 
       {/* Metrics Header */}
       <motion.div
-        className="stats-grid"
+        className="stats-grid-5"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >

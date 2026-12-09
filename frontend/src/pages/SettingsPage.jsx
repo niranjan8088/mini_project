@@ -1,15 +1,15 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   HiCog, HiColorSwatch, HiDesktopComputer, HiSearch, HiShieldCheck,
   HiCube, HiClock, HiLockClosed, HiBell, HiKey, HiDownload, HiUpload,
   HiRefresh, HiTrash, HiCheck, HiExclamation, HiInformationCircle, HiServer,
-  HiArrowUp, HiArrowDown
+  HiArrowUp, HiArrowDown, HiSparkles
 } from 'react-icons/hi';
-import { usePreferences } from '../context/PreferencesContext';
+import { usePreferences, THEMES_LIST } from '../context/PreferencesContext';
 import AuditLogViewer from '../components/nexus/AuditLogViewer';
 import SystemMonitor from '../components/nexus/SystemMonitor';
-import { clearHistory } from '../services/api';
+import { clearHistory, getAiStatus, configureGeminiAi } from '../services/api';
 
 const VERIFIED_MODEL_METRICS = {
   logistic_regression: { name: 'Logistic Regression', accuracy: '92.5%', precision: '93.1%', recall: '91.8%', f1: '92.4%', roc_auc: '0.965' },
@@ -24,10 +24,42 @@ export default function SettingsPage() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [importJsonText, setImportJsonText] = useState('');
   const [selectedEvalModel, setSelectedEvalModel] = useState('random_forest');
+  const [aiStatus, setAiStatus] = useState(null);
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  const [geminiModelInput, setGeminiModelInput] = useState('gemini-3-flash-preview');
+  const [savingGemini, setSavingGemini] = useState(false);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    getAiStatus()
+      .then((res) => {
+        setAiStatus(res);
+        if (res?.model) setGeminiModelInput(res.model);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSaveGeminiKey = async () => {
+    if (!geminiKeyInput.trim()) {
+      addToast('Please enter a valid Google Gemini API key.', 'error');
+      return;
+    }
+    setSavingGemini(true);
+    try {
+      const res = await configureGeminiAi(geminiKeyInput.trim(), geminiModelInput);
+      setAiStatus(res);
+      setGeminiKeyInput('');
+      addToast(res.message || 'Gemini AI configuration updated.', res.verified ? 'success' : 'warning');
+    } catch (err) {
+      addToast(err.response?.data?.detail || err.message || 'Failed to save Gemini API key.', 'error');
+    } finally {
+      setSavingGemini(false);
+    }
+  };
 
   const tabs = [
     { id: 'appearance', label: 'Appearance & Themes', icon: <HiColorSwatch /> },
+    { id: 'ai', label: 'Google Gemini AI', icon: <HiSparkles /> },
     { id: 'dashboard', label: 'Dashboard & Layout', icon: <HiDesktopComputer /> },
     { id: 'scanner', label: 'Scanner Preferences', icon: <HiSearch /> },
     { id: 'risk', label: 'Risk Display', icon: <HiShieldCheck /> },
@@ -79,14 +111,21 @@ export default function SettingsPage() {
   const evalMetric = VERIFIED_MODEL_METRICS[selectedEvalModel] || VERIFIED_MODEL_METRICS.random_forest;
 
   return (
-    <div style={{ maxWidth: '1180px', margin: '0 auto' }}>
+    <div style={{ width: '100%', maxWidth: '1440px', margin: '0 auto' }}>
       {/* Header Banner */}
       <div className="page-header" style={{ marginBottom: '24px' }}>
         <div>
           <h1 className="page-title">⚙ PHISHGUARD NEXUS CONTROL CENTER</h1>
           <p className="page-subtitle">Personalize your SOC threat analysis workspace, visual preferences, and security controls</p>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-outline"
+            style={{ fontSize: '13px', color: 'var(--accent-cyan)', borderColor: 'var(--accent-cyan)' }}
+            onClick={() => window.dispatchEvent(new CustomEvent('replay-phishguard-intro'))}
+          >
+            <HiSparkles /> Replay Boot Sequence
+          </button>
           <button className="btn btn-outline" style={{ fontSize: '13px' }} onClick={handleExportJSON}>
             <HiDownload /> Export Settings
           </button>
@@ -100,7 +139,7 @@ export default function SettingsPage() {
       <SystemMonitor />
 
       {/* Main Settings Layout (Left Nav + Right Dynamic Panel) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: '24px', alignItems: 'start' }}>
+      <div className="settings-layout-grid">
         {/* Left Settings Sidebar */}
         <div className="card-glass" style={{ padding: '12px' }}>
           <div style={{ fontSize: '11px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', padding: '8px 12px', letterSpacing: '0.08em' }}>
@@ -148,26 +187,31 @@ export default function SettingsPage() {
                 <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)', display: 'block', marginBottom: '10px' }}>
                   Interface Theme
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px' }}>
-                  {[
-                    { id: 'nexus-dark', name: 'Nexus Dark', desc: 'Deep cyber cyan' },
-                    { id: 'midnight', name: 'Midnight', desc: 'Deep sapphire blue' },
-                    { id: 'carbon', name: 'Carbon', desc: 'Dark carbon graphite' },
-                    { id: 'high-contrast', name: 'High Contrast', desc: 'Maximum accessibility' },
-                  ].map((thm) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+                  {THEMES_LIST.map((thm) => (
                     <div
                       key={thm.id}
                       onClick={() => updatePref('theme', thm.id)}
                       style={{
                         padding: '14px',
                         borderRadius: 'var(--radius-sm)',
-                        background: prefs.theme === thm.id ? 'rgba(6, 182, 212, 0.15)' : 'var(--bg-elevated)',
+                        background: prefs.theme === thm.id ? 'var(--bg-elevated)' : 'var(--bg-card)',
                         border: `1px solid ${prefs.theme === thm.id ? 'var(--accent-primary)' : 'var(--border-color)'}`,
                         cursor: 'pointer',
+                        transition: 'all 0.2s ease',
                       }}
                     >
-                      <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>{thm.name}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{thm.desc}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                        <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: thm.color, boxShadow: `0 0 6px ${thm.color}` }} />
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>{thm.name}</span>
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {thm.id === 'dark-soc' ? 'Default dark SOC enterprise palette' :
+                         thm.id === 'light-pro' ? 'Clean light professional theme' :
+                         thm.id === 'midnight' ? 'Deep sapphire & cyan cyber theme' :
+                         thm.id === 'aurora' ? 'High contrast neon cyber theme' :
+                         'Terminal emerald cyber defense theme'}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -264,6 +308,89 @@ export default function SettingsPage() {
                       />
                     </label>
                   ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* TAB 1B: GOOGLE GEMINI AI */}
+          {activeTab === 'ai' && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="report-section card-glass">
+              <h3 style={{ fontSize: '16px', color: 'var(--text-primary)', marginBottom: '12px' }}>
+                ✨ GOOGLE GEMINI AUTO-EXPLAINER INTEGRATION
+              </h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: '1.6' }}>
+                Connect your Google Gemini API key so PhishGuard Nexus automatically generates plain-English AI explanations
+                and interactive copilot answers for every scanned URL. Your key is stored strictly on the backend in <code style={{ color: 'var(--accent-cyan)' }}>phishguard/.env</code> and never exposed to the browser.
+              </p>
+
+              <div style={{
+                padding: '14px 16px',
+                borderRadius: 'var(--radius-md)',
+                marginBottom: '20px',
+                background: aiStatus?.gemini_configured ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                border: `1px solid ${aiStatus?.gemini_configured ? 'var(--accent-green)' : 'var(--accent-yellow)'}`,
+              }}>
+                <div style={{ fontSize: '12px', fontWeight: '800', color: aiStatus?.gemini_configured ? 'var(--accent-green)' : 'var(--accent-yellow)' }}>
+                  {aiStatus?.gemini_configured
+                    ? `✓ GEMINI AI CONNECTED (Model: ${aiStatus.model})`
+                    : '⚡ LOCAL XAI FALLBACK MODE (No Gemini API key configured yet)'}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  {aiStatus?.gemini_configured
+                    ? 'Every URL scan automatically triggers live Gemini natural-language explanations.'
+                    : 'Scans still auto-explain using the deterministic Local XAI Engine until you add a Gemini API key below.'}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>
+                    Gemini API Key
+                  </label>
+                  <input
+                    type="password"
+                    value={geminiKeyInput}
+                    onChange={(e) => setGeminiKeyInput(e.target.value)}
+                    placeholder="Paste your GEMINI_API_KEY (AIza...)..."
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-primary)',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>
+                    Gemini Model
+                  </label>
+                  <select
+                    className="filter-select"
+                    style={{ width: '100%' }}
+                    value={geminiModelInput}
+                    onChange={(e) => setGeminiModelInput(e.target.value)}
+                  >
+                    <option value="gemini-3-flash-preview">gemini-3-flash-preview (Recommended — Fast & Accurate)</option>
+                    <option value="gemini-3.1-flash-lite-preview">gemini-3.1-flash-lite-preview (Ultra-Fast Lite)</option>
+                    <option value="gemini-flash-latest">gemini-flash-latest (Latest Flash Alias)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <button
+                    className="btn btn-primary"
+                    onClick={handleSaveGeminiKey}
+                    disabled={savingGemini}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <HiSparkles />
+                    {savingGemini ? 'Verifying & Saving...' : 'Save & Verify Gemini AI'}
+                  </button>
                 </div>
               </div>
             </motion.div>

@@ -31,13 +31,17 @@ SUSPICIOUS_TLDS = {
 }
 
 # Suspicious keywords often found in phishing URLs
+# NOTE: Do NOT include brand names (google, microsoft, etc.) — they appear in
+# legitimate URLs and cause false positives. Only include action/urgency words
+# that are almost exclusively used in phishing paths/subdomains.
 SUSPICIOUS_KEYWORDS = [
-    'login', 'signin', 'sign-in', 'verify', 'verification', 'secure',
-    'account', 'update', 'bank', 'paypal', 'ebay', 'amazon', 'apple',
-    'microsoft', 'google', 'facebook', 'netflix', 'confirm', 'password',
-    'credential', 'suspend', 'restrict', 'unlock', 'validate', 'wallet',
-    'billing', 'invoice', 'payment', 'transfer', 'alert', 'urgent',
-    'expire', 'reactivate', 'recover', 'reset', 'authenticate'
+    'login', 'signin', 'sign-in', 'verify', 'verification',
+    'account-update', 'confirm', 'password', 'credential',
+    'suspend', 'restrict', 'unlock', 'validate', 'wallet',
+    'billing-update', 'invoice-alert', 'payment-required', 'transfer-funds',
+    'urgent-action', 'expire', 'reactivate', 'recover-account',
+    'reset-password', 'authenticate', 'secure-login', 'account-locked',
+    'update-billing', 'verify-account', 'confirm-identity',
 ]
 
 # Feature names in order — this must match the training pipeline
@@ -201,8 +205,16 @@ def extract_features(url: str) -> Dict[str, float]:
     path_entropy = calculate_entropy(path)
 
     # --- Feature 22: has_suspicious_keywords ---
-    url_text = url_lower.replace('-', ' ').replace('_', ' ').replace('/', ' ').replace('.', ' ')
-    has_suspicious_keywords = 1 if any(kw in url_text for kw in SUSPICIOUS_KEYWORDS) else 0
+    # Search the raw URL (lowercased) for compound phishing keyword patterns.
+    # We search directly in the URL string (with hyphens intact) so compound
+    # keywords like "sign-in", "account-locked", "reset-password" match correctly.
+    # We also search the path tokens for single-word keywords.
+    url_lower_raw = url_lower  # already lowercased at top
+    path_tokens = path.lower().replace('/', ' ').replace('-', ' ').replace('_', ' ').replace('.', ' ')
+    has_suspicious_keywords = 1 if any(
+        kw in url_lower_raw or kw in path_tokens
+        for kw in SUSPICIOUS_KEYWORDS
+    ) else 0
 
     features = {
         'url_length': url_length,

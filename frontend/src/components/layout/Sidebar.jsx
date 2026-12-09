@@ -12,13 +12,14 @@ import {
   HiCog as SettingsIcon,
   HiBeaker as BeakerIcon,
   HiChevronLeft,
-  HiChevronRight
+  HiChevronRight,
+  HiX
 } from 'react-icons/hi';
 import { usePreferences } from '../../context/PreferencesContext';
 
-const navItems = [
+const NAV_ITEMS = [
   { path: '/', icon: <ChartIcon />, label: 'Dashboard' },
-  { path: '/scan', icon: <SearchIcon />, label: 'Scanner' },
+  { path: '/scan', icon: <SearchIcon />, label: 'Scanner', badge: 'XAI' },
   { path: '/history', icon: <ClockIcon />, label: 'Scan History' },
   { path: '/cases', icon: <CasesIcon />, label: 'Threat Cases' },
   { path: '/analytics', icon: <AnalyticsIcon />, label: 'Threat Analytics' },
@@ -39,18 +40,33 @@ export default function Sidebar({ isOpen, onCloseMobile }) {
 
   return (
     <aside className={`sidebar ${isOpen ? 'open-mobile' : ''} ${collapsed ? 'collapsed' : ''}`}>
+      {/* Brand Header */}
       <div className="sidebar-logo">
-        <div className="logo-icon">
-          <ShieldIcon />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="logo-icon">
+            <ShieldIcon style={{ color: '#FFFFFF', fontSize: '22px' }} />
+          </div>
+          {!collapsed && (
+            <div className="logo-text-wrapper">
+              <span className="logo-text">PhishGuard</span>
+              <span className="logo-subtext">NEXUS SOC</span>
+            </div>
+          )}
         </div>
-        <div className="logo-text-wrapper">
-          <span className="logo-text">PhishGuard</span>
-          <span className="logo-subtext">NEXUS CONTROL</span>
-        </div>
+        {isOpen && (
+          <button
+            className="sidebar-mobile-close"
+            onClick={onCloseMobile}
+            aria-label="Close navigation"
+          >
+            <HiX />
+          </button>
+        )}
       </div>
 
+      {/* Navigation Links */}
       <nav className="sidebar-nav">
-        {navItems.map((item) => (
+        {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
@@ -60,26 +76,61 @@ export default function Sidebar({ isOpen, onCloseMobile }) {
             title={collapsed ? item.label : undefined}
           >
             <span className="nav-icon">{item.icon}</span>
-            <span className="nav-label">{item.label}</span>
+            {!collapsed && (
+              <span className="nav-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <span>{item.label}</span>
+                {item.badge && (
+                  <span
+                    className="font-mono"
+                    style={{
+                      fontSize: '9px',
+                      fontWeight: '800',
+                      background: 'var(--gradient-primary)',
+                      color: '#000000',
+                      padding: '1px 5px',
+                      borderRadius: '3px',
+                      letterSpacing: '0.04em'
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
 
+      {/* Collapse Toggle & Subtle Version */}
       <div className="sidebar-footer">
         <button
           onClick={toggleCollapse}
           className="nav-item"
-          style={{ marginBottom: '8px', border: '1px solid var(--border-color)', justifyContent: 'center' }}
+          style={{
+            marginBottom: '8px',
+            border: '1px solid var(--border-color)',
+            justifyContent: 'center',
+            padding: '8px'
+          }}
           title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
-          <span className="nav-icon">{collapsed ? <HiChevronRight /> : <HiChevronLeft />}</span>
-          <span className="nav-label">{collapsed ? '' : 'Collapse Sidebar'}</span>
+          <span className="nav-icon" style={{ fontSize: '18px' }}>
+            {collapsed ? <HiChevronRight /> : <HiChevronLeft />}
+          </span>
+          {!collapsed && (
+            <span className="nav-label" style={{ fontSize: '12px' }}>
+              Collapse Rail
+            </span>
+          )}
         </button>
 
-        <div className="version-tag">
-          <span className="version-title">PHISHGUARD v1.0</span>
-          <span className="version-desc">Nexus SOC Edition</span>
-        </div>
+        {!collapsed && (
+          <div className="version-tag" style={{ borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
+            <span className="version-title">PHISHGUARD v1.0</span>
+            <span className="version-desc">Autonomous SOC Platform</span>
+          </div>
+        )}
       </div>
     </aside>
   );

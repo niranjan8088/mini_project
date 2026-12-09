@@ -165,30 +165,45 @@ class MLPredictor:
         )
         risk_score = max(0, min(100, round(ensemble_probability * 100)))
 
-        # Verdict
-        if risk_score <= RISK_THRESHOLDS['safe']:
+        # Multi-model agreement analysis & honest confidence estimation
+        probs = [mp['probability'] for mp in model_predictions]
+        std_dev = float(np.std(probs)) if len(probs) > 1 else 0.0
+        agreement_factor = max(0.0, 1.0 - (std_dev * 2.0))
+        margin = abs(ensemble_probability - 0.5) * 2.0  # 0.0 to 1.0
+        # Calibrated confidence reflects both distance from boundary and model consensus
+        calibrated_confidence = round(0.5 + (0.5 * margin * agreement_factor), 4)
+
+        # Detect inconclusive predictions (borderline risk + elevated model disagreement)
+        is_inconclusive = False
+        inconclusive_reason = None
+        if (40 <= risk_score <= 60 and std_dev > 0.20) or (std_dev > 0.35):
+            is_inconclusive = True
+            verdict = 'Inconclusive'
+            inconclusive_reason = (
+                f"Elevated model variance (σ={std_dev:.2f}) with borderline probability. "
+                "The URL exhibits ambiguous signals requiring manual or secondary threat intelligence verification."
+            )
+        elif risk_score <= 40:
             verdict = 'Safe'
-        elif risk_score <= RISK_THRESHOLDS['suspicious']:
+        elif risk_score <= 60:
             verdict = 'Suspicious'
         else:
             verdict = 'Phishing'
 
-        # Overall confidence: distance from 0.5, mapped to [0.5, 1.0]
-        confidence = round(
-            max(ensemble_probability, 1.0 - ensemble_probability), 4
-        )
-
         from ..config import get_risk_level
-        risk_level = get_risk_level(risk_score)
+        risk_level = get_risk_level(risk_score) if not is_inconclusive else "MEDIUM"
 
         return {
             'risk_score': risk_score,
             'risk_level': risk_level,
             'verdict': verdict,
-            'confidence': confidence,
+            'confidence': calibrated_confidence,
             'ensemble_probability': round(ensemble_probability, 4),
             'model_predictions': model_predictions,
             'best_model_name': self.best_model_name,
+            'is_inconclusive': is_inconclusive,
+            'inconclusive_reason': inconclusive_reason,
+            'model_agreement_std': round(std_dev, 4),
         }
 
     def get_evaluation_results(self) -> Dict:

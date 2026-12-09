@@ -1,0 +1,20 @@
+{
+  "dataset_name": "Kaggle Malicious URLs Benchmark (Balanced Protocol & Apex Stratification)",
+  "provenance": "Curated benchmark of verified Benign URLs (Alexa/DMOZ) and Phishing URLs (PhishTank/OpenPhish)",
+  "total_records": 25000,
+  "target_records": 25000,
+  "features_count": 22,
+  "random_seed": 42,
+  "unique_domains": 15089,
+  "split_strategy": "GroupShuffleSplit (grouped by registrable domain)",
+  "domain_leakage_count": 0,
+  "train_samples": 20086,
+  "train_domains": 12071,
+  "train_benign": 10087,
+  "train_phishing": 9999,
+  "test_samples": 4914,
+  "test_domains": 3018,
+  "test_benign": 2413,
+  "test_phishing": 2501,
+  "generation_time_seconds": 4.62
+}

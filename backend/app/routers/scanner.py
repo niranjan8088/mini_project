@@ -68,10 +68,27 @@ def scan_url(request: ScanRequest, db: Session = Depends(get_db)):
         best_model_name=prediction_result.get('best_model_name'),
     )
 
-    # Step 7: Log security audit event
+    # Step 7: Optional Gemini NLP Enrichment (Backend-only, graceful fallback)
+    from ..services.gemini_service import gemini_service
+    gemini_narrative = gemini_service.generate_narrative(
+        url=validated_url,
+        risk_score=prediction_result['risk_score'],
+        verdict=prediction_result['verdict'],
+        risk_level=prediction_result.get('risk_level', 'LOW'),
+        features=features,
+        top_reasons=top_reasons,
+    )
+
+    # Step 8: Log security audit event
     from .audit_logs import log_audit_event
     severity = "WARN" if prediction_result['verdict'] == "Phishing" else "INFO"
     log_audit_event(db, "SCAN_CREATED", f"Scanned URL: {validated_url} — Verdict: {prediction_result['verdict']} (Risk: {prediction_result['risk_score']}/100)", severity)
 
-    # Step 8: Return response
-    return scan_to_response(scan)
+    # Step 9: Return enriched response
+    return scan_to_response(
+        scan=scan,
+        risk_level=prediction_result.get('risk_level'),
+        is_inconclusive=prediction_result.get('is_inconclusive', False),
+        inconclusive_reason=prediction_result.get('inconclusive_reason'),
+        gemini_narrative=gemini_narrative,
+    )

@@ -1,0 +1,22 @@
+{
+  "name": "phishguard-nexus",
+  "version": "2.0.0",
+  "description": "PhishGuard Nexus — AI-Based Phishing Website Detection & Threat Intelligence Platform",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "test": "python -m pytest"
+  },
+  "keywords": [
+    "phishing-detection",
+    "cybersecurity",
+    "machine-learning",
+    "explainable-ai",
+    "soc-platform"
+  ],
+  "author": "PhishGuard Team",
+  "license": "MIT"
+}
+

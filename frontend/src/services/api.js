@@ -200,5 +200,55 @@ export const saveExperiment = async (payload) => {
   return response.data;
 };
 
+// ─── AI Website Explainer & Human-Friendly XAI API ───────
+export const getExplainerDossier = async (scanId) => {
+  const response = await api.get(`/explainer/${scanId}`);
+  return response.data;
+};
+
+export const analyzeExplainer = async (payload) => {
+  const response = await api.post('/explainer/analyze', payload);
+  return response.data;
+};
+
+export const inspectWebsitePage = async (scanId, url = null) => {
+  if (scanId) {
+    const response = await api.post(`/explainer/${scanId}/inspect`);
+    return response.data;
+  }
+  const response = await api.post('/explainer/inspect', { url });
+  return response.data;
+};
+
+export const chatWithExplainer = async (scanId, message, url = null) => {
+  if (scanId) {
+    const response = await api.post(`/explainer/${scanId}/chat`, { message });
+    return response.data;
+  }
+  const response = await api.post('/explainer/chat', { message, url });
+  return response.data;
+};
+
+export const getAiStatus = async () => {
+  const response = await api.get('/explainer/ai-status');
+  return response.data;
+};
+
+export const configureGeminiAi = async (geminiApiKey, model = null) => {
+  const payload = { gemini_api_key: geminiApiKey };
+  if (model) payload.model = model;
+  const response = await api.post('/explainer/ai-config', payload);
+  return response.data;
+};
+
+export const askAiAssistant = async (question, history = [], currentPage = null) => {
+  const response = await api.post('/explainer/ask', {
+    question,
+    history,
+    current_page: currentPage,
+  });
+  return response.data;
+};
+
 export default api;
 

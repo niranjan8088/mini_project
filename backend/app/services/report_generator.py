@@ -43,12 +43,22 @@ def create_scan_record(
     return scan
 
 
-def scan_to_response(scan: Scan) -> Dict:
-    """Convert a Scan ORM instance to API response dict."""
+def scan_to_response(
+    scan: Scan,
+    risk_level: str = None,
+    is_inconclusive: bool = False,
+    inconclusive_reason: str = None,
+    gemini_narrative: str = None,
+) -> Dict:
+    """Convert a Scan ORM instance to API response dict with optional enrichment."""
+    from ..config import get_risk_level
+    calculated_risk_level = risk_level or get_risk_level(scan.risk_score)
+
     return {
         'id': scan.id,
         'url': scan.url,
         'risk_score': scan.risk_score,
+        'risk_level': calculated_risk_level,
         'verdict': scan.verdict,
         'confidence': scan.confidence,
         'features': json.loads(scan.features),
@@ -57,4 +67,7 @@ def scan_to_response(scan: Scan) -> Dict:
         'top_reasons': json.loads(scan.top_reasons),
         'created_at': scan.created_at.isoformat() if scan.created_at else '',
         'best_model_name': scan.best_model_name,
+        'is_inconclusive': is_inconclusive,
+        'inconclusive_reason': inconclusive_reason,
+        'gemini_narrative': gemini_narrative,
     }

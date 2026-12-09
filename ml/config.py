@@ -20,12 +20,16 @@ REAL_WORLD_DATA_DIR = os.path.join(RAW_DATA_DIR, "real_world")
 PROCESSED_DATA_DIR = os.path.join(DATA_DIR, "processed")
 
 # Dataset Resolution Mode: "synthetic" or "real_world"
-DATASET_MODE = os.getenv("DATASET_MODE", "synthetic").lower()
+# Default to "real_world" when the real-world dataset is present
+DATASET_MODE = os.getenv("DATASET_MODE", "real_world").lower()
 
 SYNTHETIC_DATASET_PATH = os.path.join(SYNTHETIC_DATA_DIR, "phishing_dataset.csv")
 REAL_WORLD_DATASET_PATH = os.path.join(REAL_WORLD_DATA_DIR, "phishing_dataset.csv")
 
 if DATASET_MODE == "real_world" and os.path.exists(REAL_WORLD_DATASET_PATH):
+    DATASET_PATH = REAL_WORLD_DATASET_PATH
+    ACTIVE_DATASET_MODE = "real_world"
+elif os.path.exists(REAL_WORLD_DATASET_PATH) and DATASET_MODE != "synthetic":
     DATASET_PATH = REAL_WORLD_DATASET_PATH
     ACTIVE_DATASET_MODE = "real_world"
 elif os.path.exists(SYNTHETIC_DATASET_PATH):
@@ -89,11 +93,12 @@ LABEL_MAP_PHISHING = {"phishing", "malicious", "bad", "1", 1}
 
 SUSPICIOUS_KEYWORDS = [
     "login", "signin", "sign-in", "verify", "verification",
-    "secure", "account", "update", "bank", "confirm",
-    "password", "credential", "suspend", "restrict", "unlock",
-    "validate", "wallet", "billing", "invoice", "payment",
-    "transfer", "alert", "urgent", "expire", "reactivate",
-    "recover", "reset", "authenticate",
+    "account-update", "confirm", "password", "credential",
+    "suspend", "restrict", "unlock", "validate", "wallet",
+    "billing-update", "invoice-alert", "payment-required", "transfer-funds",
+    "urgent-action", "expire", "reactivate", "recover-account",
+    "reset-password", "authenticate", "secure-login", "account-locked",
+    "update-billing", "verify-account", "confirm-identity",
 ]
 
 # ─── Known URL Shorteners ────────────────────────────────────────
